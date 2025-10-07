@@ -45,6 +45,15 @@ app.add_middleware(
 )
 
 
+def verify_api_token(authorization: str | None = Header(default=None)) -> None:
+    """Require Authorization: Bearer <API_TOKEN> for all versioned endpoints."""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing token")
+    token = authorization.split(" ", 1)[1].strip()
+    if token != API_TOKEN:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
@@ -64,12 +73,3 @@ def v1_root(_: None = Depends(verify_api_token)):
 @app.get("/v1/health")
 def v1_health(_: None = Depends(verify_api_token)):
     return {"status": "ok"}
-
-
-def verify_api_token(authorization: str | None = Header(default=None)) -> None:
-    """Require Authorization: Bearer <API_TOKEN> for all versioned endpoints."""
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing token")
-    token = authorization.split(" ", 1)[1].strip()
-    if token != API_TOKEN:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
